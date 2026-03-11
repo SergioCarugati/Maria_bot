@@ -1,0 +1,8 @@
+Write-Host "== LexOS setup (Windows) =="
+Write-Host "1) Instalar Node LTS desde https://nodejs.org"
+Write-Host "2) Instalar Rust desde https://rustup.rs"
+Write-Host "3) Instalar Visual Studio Build Tools (Desktop development with C++)"
+Write-Host "4) En esta carpeta ejecutar:"
+Write-Host "   npm install"
+Write-Host "   npm run tauri:dev"
+Write-Host "Para crear instalador MSI: npm run desktop:build:windows"
