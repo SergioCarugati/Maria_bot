@@ -451,17 +451,59 @@ if [ -n "$TARGET_PROFILE" ] && [ -d "$TARGET_PROFILE" ]; then
 
         # Verificar que apunte a la librería correcta
         if grep -q "/usr/lib/libeToken.so" "$PKCS11_FILE"; then
-            ok "pkcs11.txt apunta a /usr/lib/libeToken.so"
+            ok "pkcs11.txt ya apunta a /usr/lib/libeToken.so"
         else
-            warn "pkcs11.txt NO apunta a /usr/lib/libeToken.so"
-            info "Podrías necesitar re-registrar el módulo en Firefox"
+            info "Corrigiendo pkcs11.txt para usar libeToken.so..."
+
+            # Cerrar Firefox si está corriendo (necesario para modificar pkcs11.txt)
+            if pgrep -x firefox &>/dev/null; then
+                warn "Cerrando Firefox para modificar pkcs11.txt..."
+                pkill -x firefox 2>/dev/null || true
+                sleep 2
+            fi
+
+            # Backup del archivo original
+            cp "$PKCS11_FILE" "${PKCS11_FILE}.bak.$(date +%s)"
+            ok "Backup creado: ${PKCS11_FILE}.bak.*"
+
+            # Reemplazar OpenSC o cualquier otro módulo PKCS#11 con libeToken.so
+            # Mantener la entrada interna de NSS y reemplazar/agregar la de SafeNet
+            if grep -q "opensc-pkcs11.so\|libeTPkcs11.so\|libIDPrimePKCS11" "$PKCS11_FILE"; then
+                # Reemplazar la línea library= que apunta a OpenSC u otro módulo
+                sed -i 's|library=.*opensc-pkcs11\.so|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
+                sed -i 's|library=.*libeTPkcs11\.so|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
+                sed -i 's|library=.*libIDPrimePKCS11.*|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
+                # Reemplazar el nombre del módulo
+                sed -i 's|name=OpenSC smartcard framework.*|name=SafeNet eToken PKCS#11|g' "$PKCS11_FILE"
+                sed -i 's|name=eToken PKCS.*|name=SafeNet eToken PKCS#11|g' "$PKCS11_FILE"
+                ok "Módulo PKCS#11 reemplazado por SafeNet eToken (/usr/lib/libeToken.so)"
+            else
+                # No hay módulo externo, agregar SafeNet al final
+                printf '\nlibrary=/usr/lib/libeToken.so\nname=SafeNet eToken PKCS#11\n' >> "$PKCS11_FILE"
+                ok "Módulo SafeNet eToken agregado a pkcs11.txt"
+            fi
+
+            # Mostrar resultado
+            info "pkcs11.txt actualizado:"
+            cat "$PKCS11_FILE"
+
+            # Corregir permisos del archivo
+            chown "$REAL_USER:$REAL_USER" "$PKCS11_FILE"
         fi
     else
-        warn "pkcs11.txt no encontrado en el perfil"
-        info "Necesitás registrar el módulo SafeNet en Firefox:"
-        info "  Firefox > Configuración > Privacidad > Dispositivos de seguridad > Cargar"
-        info "  Nombre: SafeNet eToken PKCS#11"
-        info "  Archivo: /usr/lib/libeToken.so"
+        # No existe pkcs11.txt - crear uno con NSS interno + SafeNet
+        info "Creando pkcs11.txt con módulo SafeNet eToken..."
+        cat > "$PKCS11_FILE" <<'PKCS11EOF'
+library=
+name=NSS Internal PKCS #11 Module
+NSS=Flags=internal,critical trustOrder=75 cipherOrder=100 slotParams=(1={slotFlags=[ECC,RSA,DSA,DH,RC2,RC4,DES,RANDOM,SHA1,MD5,MD2,SSL,TLS,AES,Camellia,SEED,SHA256,SHA512] askpw=any timeout=30})
+
+library=/usr/lib/libeToken.so
+name=SafeNet eToken PKCS#11
+PKCS11EOF
+        chown "$REAL_USER:$REAL_USER" "$PKCS11_FILE"
+        ok "pkcs11.txt creado con módulo SafeNet eToken"
+        cat "$PKCS11_FILE"
     fi
 
     # Verificar proxsign.conf si existe
