@@ -427,73 +427,65 @@ if $PROXSIGN_RUNNING || $PORT_OPEN; then
 fi
 
 ###############################################################################
-# F) Verificar configuración PKCS#11 en el perfil Firefox migrado
+# F) Registrar módulo SafeNet eToken en TODOS los perfiles Firefox
+#    usando modutil (la herramienta oficial de NSS)
 ###############################################################################
 echo ""
 echo "============================================================"
-echo "  PASO F: Verificar configuración PKCS#11 en perfil Firefox"
+echo "  PASO F: Registrar SafeNet eToken en perfiles Firefox"
 echo "============================================================"
 
-TARGET_PROFILE="$DEB_PROFILE_DIR/$SNAP_PROFILE_NAME"
-if [ ! -d "$TARGET_PROFILE" ]; then
-    # Buscar cualquier perfil existente
-    TARGET_PROFILE=$(find "$DEB_PROFILE_DIR" -maxdepth 1 -name "*.default*" -type d 2>/dev/null | head -1)
+# Instalar libnss3-tools si no está (provee modutil y certutil)
+if ! command -v modutil &>/dev/null; then
+    info "Instalando libnss3-tools (modutil/certutil)..."
+    apt-get install -y libnss3-tools 2>/dev/null && ok "libnss3-tools instalado" || fail "No se pudo instalar libnss3-tools"
 fi
 
-if [ -n "$TARGET_PROFILE" ] && [ -d "$TARGET_PROFILE" ]; then
-    info "Perfil Firefox: $TARGET_PROFILE"
+# Cerrar Firefox (obligatorio para modificar la DB de seguridad)
+if pgrep -x firefox &>/dev/null; then
+    warn "Cerrando Firefox (necesario para registrar el módulo)..."
+    pkill -x firefox 2>/dev/null || true
+    sleep 3
+fi
 
-    # Verificar/actualizar pkcs11.txt
-    PKCS11_FILE="$TARGET_PROFILE/pkcs11.txt"
-    if [ -f "$PKCS11_FILE" ]; then
-        info "pkcs11.txt encontrado:"
-        cat "$PKCS11_FILE"
+# Buscar TODOS los perfiles Firefox (default, default-release, etc.)
+PROFILES_FOUND=0
+while IFS= read -r PROFILE_DIR; do
+    [ -z "$PROFILE_DIR" ] && continue
+    [ ! -d "$PROFILE_DIR" ] && continue
+    PROFILES_FOUND=$((PROFILES_FOUND + 1))
+    info "Procesando perfil: $PROFILE_DIR"
 
-        # Verificar que apunte a la librería correcta
-        if grep -q "/usr/lib/libeToken.so" "$PKCS11_FILE"; then
-            ok "pkcs11.txt ya apunta a /usr/lib/libeToken.so"
-        else
-            info "Corrigiendo pkcs11.txt para usar libeToken.so..."
+    DBDIR="sql:$PROFILE_DIR"
 
-            # Cerrar Firefox si está corriendo (necesario para modificar pkcs11.txt)
-            if pgrep -x firefox &>/dev/null; then
-                warn "Cerrando Firefox para modificar pkcs11.txt..."
-                pkill -x firefox 2>/dev/null || true
-                sleep 2
-            fi
+    # --- Paso F1: Quitar OpenSC si existe ---
+    if modutil -list -dbdir "$DBDIR" 2>/dev/null | grep -qi "opensc"; then
+        info "Removiendo módulo OpenSC..."
+        modutil -delete "OpenSC smartcard framework (0.25)" -dbdir "$DBDIR" -force 2>/dev/null || \
+        modutil -delete "OpenSC smartcard framework" -dbdir "$DBDIR" -force 2>/dev/null || \
+        modutil -delete "OpenSC" -dbdir "$DBDIR" -force 2>/dev/null || true
+        ok "Módulo OpenSC removido"
+    fi
 
-            # Backup del archivo original
-            cp "$PKCS11_FILE" "${PKCS11_FILE}.bak.$(date +%s)"
-            ok "Backup creado: ${PKCS11_FILE}.bak.*"
-
-            # Reemplazar OpenSC o cualquier otro módulo PKCS#11 con libeToken.so
-            # Mantener la entrada interna de NSS y reemplazar/agregar la de SafeNet
-            if grep -q "opensc-pkcs11.so\|libeTPkcs11.so\|libIDPrimePKCS11" "$PKCS11_FILE"; then
-                # Reemplazar la línea library= que apunta a OpenSC u otro módulo
-                sed -i 's|library=.*opensc-pkcs11\.so|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
-                sed -i 's|library=.*libeTPkcs11\.so|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
-                sed -i 's|library=.*libIDPrimePKCS11.*|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
-                # Reemplazar el nombre del módulo
-                sed -i 's|name=OpenSC smartcard framework.*|name=SafeNet eToken PKCS#11|g' "$PKCS11_FILE"
-                sed -i 's|name=eToken PKCS.*|name=SafeNet eToken PKCS#11|g' "$PKCS11_FILE"
-                ok "Módulo PKCS#11 reemplazado por SafeNet eToken (/usr/lib/libeToken.so)"
-            else
-                # No hay módulo externo, agregar SafeNet al final
-                printf '\nlibrary=/usr/lib/libeToken.so\nname=SafeNet eToken PKCS#11\n' >> "$PKCS11_FILE"
-                ok "Módulo SafeNet eToken agregado a pkcs11.txt"
-            fi
-
-            # Mostrar resultado
-            info "pkcs11.txt actualizado:"
-            cat "$PKCS11_FILE"
-
-            # Corregir permisos del archivo
-            chown "$REAL_USER:$REAL_USER" "$PKCS11_FILE"
-        fi
+    # --- Paso F2: Agregar SafeNet eToken si no existe ---
+    if modutil -list -dbdir "$DBDIR" 2>/dev/null | grep -qi "safenet\|etoken"; then
+        ok "Módulo SafeNet eToken ya registrado en este perfil"
     else
-        # No existe pkcs11.txt - crear uno con NSS interno + SafeNet
-        info "Creando pkcs11.txt con módulo SafeNet eToken..."
-        cat > "$PKCS11_FILE" <<'PKCS11EOF'
+        info "Registrando módulo SafeNet eToken..."
+        modutil -add "SafeNet eToken" -libfile "/usr/lib/libeToken.so" -dbdir "$DBDIR" -force 2>/dev/null
+        if [ $? -eq 0 ]; then
+            ok "Módulo SafeNet eToken registrado exitosamente"
+        else
+            fail "No se pudo registrar el módulo. Intentando vía pkcs11.txt..."
+            # Fallback: escribir pkcs11.txt directamente
+            PKCS11_FILE="$PROFILE_DIR/pkcs11.txt"
+            cp "$PKCS11_FILE" "${PKCS11_FILE}.bak.$(date +%s)" 2>/dev/null || true
+            # Leer las líneas del NSS interno y reescribir con SafeNet
+            if [ -f "$PKCS11_FILE" ]; then
+                sed -i 's|library=.*opensc-pkcs11\.so|library=/usr/lib/libeToken.so|g' "$PKCS11_FILE"
+                sed -i 's|name=OpenSC smartcard framework.*|name=SafeNet eToken PKCS#11|g' "$PKCS11_FILE"
+            else
+                cat > "$PKCS11_FILE" <<'PKCS11EOF'
 library=
 name=NSS Internal PKCS #11 Module
 NSS=Flags=internal,critical trustOrder=75 cipherOrder=100 slotParams=(1={slotFlags=[ECC,RSA,DSA,DH,RC2,RC4,DES,RANDOM,SHA1,MD5,MD2,SSL,TLS,AES,Camellia,SEED,SHA256,SHA512] askpw=any timeout=30})
@@ -501,37 +493,45 @@ NSS=Flags=internal,critical trustOrder=75 cipherOrder=100 slotParams=(1={slotFla
 library=/usr/lib/libeToken.so
 name=SafeNet eToken PKCS#11
 PKCS11EOF
-        chown "$REAL_USER:$REAL_USER" "$PKCS11_FILE"
-        ok "pkcs11.txt creado con módulo SafeNet eToken"
-        cat "$PKCS11_FILE"
-    fi
-
-    # Verificar proxsign.conf si existe
-    PROXSIGN_CONF=$(find "$TARGET_PROFILE" -name "proxsign.conf" 2>/dev/null | head -1)
-    if [ -n "$PROXSIGN_CONF" ]; then
-        info "proxsign.conf encontrado: $PROXSIGN_CONF"
-        cat "$PROXSIGN_CONF"
-        if grep -q "/usr/lib/libeToken.so" "$PROXSIGN_CONF"; then
-            ok "proxsign.conf correctamente configurado con /usr/lib/libeToken.so"
+            fi
+            chown "$REAL_USER:$REAL_USER" "$PKCS11_FILE"
+            warn "pkcs11.txt escrito como fallback"
         fi
     fi
 
-    # Verificar cert9.db (certificados)
-    if [ -f "$TARGET_PROFILE/cert9.db" ]; then
+    # --- Paso F3: Verificar módulos registrados ---
+    info "Módulos PKCS#11 registrados en este perfil:"
+    modutil -list -dbdir "$DBDIR" 2>/dev/null || cat "$PROFILE_DIR/pkcs11.txt" 2>/dev/null || true
+
+    # --- Paso F4: Verificar certificados del token ---
+    if [ -f "$PROFILE_DIR/cert9.db" ]; then
         ok "Base de datos de certificados (cert9.db) presente"
-        ls -la "$TARGET_PROFILE/cert9.db"
-        # Verificar certificado con certutil si disponible
         if command -v certutil &>/dev/null; then
-            info "Buscando certificado CARUGATI..."
-            certutil -d "sql:$TARGET_PROFILE" -L 2>/dev/null | grep -i "carugati" && \
-                ok "Certificado CARUGATI encontrado en el perfil" || \
-                warn "Certificado CARUGATI no encontrado. Puede necesitar reimportación."
+            info "Buscando certificados en el token..."
+            # Listar todos los certificados (incluyendo los del token hardware)
+            CERT_LIST=$(certutil -d "$DBDIR" -L 2>/dev/null || true)
+            if echo "$CERT_LIST" | grep -qi "carugati"; then
+                ok "Certificado CARUGATI encontrado"
+            else
+                info "Certificados disponibles:"
+                echo "$CERT_LIST"
+                echo ""
+                warn "Certificado CARUGATI no visible aún."
+                info "Esto es NORMAL si Firefox no ha leído el token todavía."
+                info "El certificado aparecerá al abrir Firefox con el token conectado."
+            fi
         fi
-    else
-        warn "cert9.db no encontrado en el perfil"
     fi
-else
-    warn "No se encontró perfil Firefox para verificar configuración PKCS#11"
+
+    # Corregir permisos de todo el perfil
+    chown -R "$REAL_USER:$REAL_USER" "$PROFILE_DIR"
+    echo ""
+
+done < <(find "$DEB_PROFILE_DIR" -maxdepth 1 -type d \( -name "*.default" -o -name "*.default-release" \) 2>/dev/null)
+
+if [ "$PROFILES_FOUND" -eq 0 ]; then
+    fail "No se encontraron perfiles Firefox en $DEB_PROFILE_DIR"
+    info "Abrí y cerrá Firefox una vez para que cree un perfil, luego volvé a correr este script"
 fi
 
 ###############################################################################
