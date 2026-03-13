@@ -535,6 +535,138 @@ if [ "$PROFILES_FOUND" -eq 0 ]; then
 fi
 
 ###############################################################################
+# G) Registrar módulo SafeNet eToken en Chrome/Chromium (~/.pki/nssdb)
+#    y confiar en el certificado SSL de proXSign (localhost:14972)
+###############################################################################
+echo ""
+echo "============================================================"
+echo "  PASO G: Configurar Chrome/Chromium para firma digital"
+echo "============================================================"
+
+CHROME_NSSDB="$REAL_HOME/.pki/nssdb"
+
+# Detectar Chrome/Chromium
+CHROME_BIN=""
+if command -v google-chrome &>/dev/null; then
+    CHROME_BIN=$(which google-chrome)
+    CHROME_VER=$(google-chrome --version 2>/dev/null || echo "desconocida")
+    ok "Google Chrome encontrado: $CHROME_VER"
+elif command -v google-chrome-stable &>/dev/null; then
+    CHROME_BIN=$(which google-chrome-stable)
+    ok "Google Chrome Stable encontrado"
+elif command -v chromium-browser &>/dev/null; then
+    CHROME_BIN=$(which chromium-browser)
+    ok "Chromium encontrado"
+elif command -v chromium &>/dev/null; then
+    CHROME_BIN=$(which chromium)
+    ok "Chromium encontrado"
+else
+    warn "Chrome/Chromium no encontrado en el sistema"
+fi
+
+# Cerrar Chrome si está corriendo (necesario para modificar nssdb)
+if pgrep -f "chrome|chromium" &>/dev/null; then
+    warn "Cerrando Chrome/Chromium (necesario para registrar el módulo)..."
+    pkill -f "chrome|chromium" 2>/dev/null || true
+    sleep 3
+fi
+
+# Crear directorio nssdb si no existe
+if [ ! -d "$CHROME_NSSDB" ]; then
+    info "Creando base de datos NSS para Chrome..."
+    mkdir -p "$CHROME_NSSDB"
+    certutil -d "sql:$CHROME_NSSDB" -N --empty-password 2>/dev/null
+    chown -R "$REAL_USER:$REAL_USER" "$REAL_HOME/.pki"
+    ok "Base de datos NSS creada en $CHROME_NSSDB"
+fi
+
+if [ -d "$CHROME_NSSDB" ]; then
+    CHROME_DBDIR="sql:$CHROME_NSSDB"
+
+    # --- Paso G1: Quitar OpenSC si existe ---
+    if modutil -list -dbdir "$CHROME_DBDIR" 2>/dev/null | grep -qi "opensc"; then
+        info "Removiendo módulo OpenSC de Chrome..."
+        modutil -delete "OpenSC smartcard framework (0.25)" -dbdir "$CHROME_DBDIR" -force 2>/dev/null || \
+        modutil -delete "OpenSC smartcard framework" -dbdir "$CHROME_DBDIR" -force 2>/dev/null || \
+        modutil -delete "OpenSC" -dbdir "$CHROME_DBDIR" -force 2>/dev/null || true
+        ok "Módulo OpenSC removido de Chrome"
+    fi
+
+    # --- Paso G2: Agregar SafeNet eToken ---
+    if modutil -list -dbdir "$CHROME_DBDIR" 2>/dev/null | grep -qi "safenet\|etoken"; then
+        ok "Módulo SafeNet eToken ya registrado en Chrome"
+    else
+        info "Registrando módulo SafeNet eToken en Chrome..."
+        modutil -add "SafeNet eToken" -libfile "/usr/lib/libeToken.so" -dbdir "$CHROME_DBDIR" -force 2>/dev/null
+        if [ $? -eq 0 ]; then
+            ok "Módulo SafeNet eToken registrado en Chrome exitosamente"
+        else
+            fail "No se pudo registrar el módulo en Chrome"
+        fi
+    fi
+
+    # --- Paso G3: Mostrar módulos registrados ---
+    info "Módulos PKCS#11 en Chrome:"
+    modutil -list -dbdir "$CHROME_DBDIR" 2>/dev/null || true
+
+    # --- Paso G4: Importar certificado SSL de proXSign para que Chrome confíe ---
+    info "Obteniendo certificado SSL de proXSign (localhost:$PROXSIGN_PORT)..."
+    PROXSIGN_CERT_FILE="/tmp/proxsign_localhost.pem"
+    if command -v openssl &>/dev/null; then
+        openssl s_client -connect "localhost:${PROXSIGN_PORT}" -servername localhost \
+            </dev/null 2>/dev/null | openssl x509 -outform PEM > "$PROXSIGN_CERT_FILE" 2>/dev/null
+
+        if [ -s "$PROXSIGN_CERT_FILE" ]; then
+            ok "Certificado SSL de proXSign obtenido"
+            info "Detalles del certificado:"
+            openssl x509 -in "$PROXSIGN_CERT_FILE" -noout -subject -issuer -dates 2>/dev/null || true
+
+            # Importar como certificado de confianza en Chrome nssdb
+            info "Importando certificado de proXSign en Chrome..."
+            certutil -d "$CHROME_DBDIR" -A -t "CT,C,C" -n "proXSign Localhost" \
+                -i "$PROXSIGN_CERT_FILE" 2>/dev/null
+            if [ $? -eq 0 ]; then
+                ok "Certificado de proXSign importado como confiable en Chrome"
+            else
+                warn "No se pudo importar en Chrome nssdb. Probando actualizar..."
+                # Si ya existe, eliminarlo y reimportar
+                certutil -d "$CHROME_DBDIR" -D -n "proXSign Localhost" 2>/dev/null || true
+                certutil -d "$CHROME_DBDIR" -A -t "CT,C,C" -n "proXSign Localhost" \
+                    -i "$PROXSIGN_CERT_FILE" 2>/dev/null && \
+                    ok "Certificado de proXSign actualizado en Chrome" || \
+                    fail "No se pudo importar el certificado de proXSign"
+            fi
+
+            # También importar en los perfiles Firefox si existen
+            while IFS= read -r FF_PROFILE; do
+                [ -z "$FF_PROFILE" ] && continue
+                [ ! -d "$FF_PROFILE" ] && continue
+                info "Importando certificado proXSign en perfil Firefox: $FF_PROFILE"
+                certutil -d "sql:$FF_PROFILE" -D -n "proXSign Localhost" 2>/dev/null || true
+                certutil -d "sql:$FF_PROFILE" -A -t "CT,C,C" -n "proXSign Localhost" \
+                    -i "$PROXSIGN_CERT_FILE" 2>/dev/null && \
+                    ok "Certificado importado en Firefox" || true
+            done < <(find "$DEB_PROFILE_DIR" -maxdepth 1 -type d \( -name "*.default" -o -name "*.default-release" \) 2>/dev/null)
+
+            rm -f "$PROXSIGN_CERT_FILE"
+        else
+            warn "No se pudo obtener el certificado SSL de proXSign"
+            info "proXSign puede no estar corriendo o no usar SSL en puerto $PROXSIGN_PORT"
+        fi
+    else
+        warn "openssl no disponible. Instalá openssl para importar el certificado automáticamente."
+    fi
+
+    # --- Paso G5: Verificar certificados ---
+    info "Certificados en Chrome nssdb:"
+    certutil -d "$CHROME_DBDIR" -L 2>/dev/null || true
+
+    # Corregir permisos
+    chown -R "$REAL_USER:$REAL_USER" "$REAL_HOME/.pki"
+    ok "Permisos corregidos en $CHROME_NSSDB"
+fi
+
+###############################################################################
 # Resumen
 ###############################################################################
 echo ""
@@ -552,7 +684,19 @@ if command -v firefox &>/dev/null; then
         fail "Firefox: TODAVÍA es Snap"
     fi
 else
-    fail "Firefox: NO instalado"
+    info "Firefox: no instalado"
+fi
+
+# Estado Chrome
+if [ -n "$CHROME_BIN" ]; then
+    ok "Chrome/Chromium: instalado ($CHROME_BIN)"
+    if modutil -list -dbdir "sql:$CHROME_NSSDB" 2>/dev/null | grep -qi "safenet\|etoken"; then
+        ok "Chrome: módulo SafeNet eToken registrado"
+    else
+        fail "Chrome: módulo SafeNet eToken NO registrado"
+    fi
+else
+    warn "Chrome/Chromium: no encontrado"
 fi
 
 # Estado libeToken
@@ -572,26 +716,23 @@ else
 fi
 
 # Estado perfil
-if [ -d "$DEB_PROFILE_DIR/$SNAP_PROFILE_NAME" ]; then
-    ok "Perfil: migrado a $DEB_PROFILE_DIR/$SNAP_PROFILE_NAME"
-elif [ -d "$DEB_PROFILE_DIR" ] && ls "$DEB_PROFILE_DIR"/*.default* &>/dev/null; then
-    ok "Perfil: existe en $DEB_PROFILE_DIR"
-else
-    warn "Perfil: no verificado"
+if [ -d "$CHROME_NSSDB" ]; then
+    ok "Chrome nssdb: $CHROME_NSSDB"
+fi
+if [ -d "$DEB_PROFILE_DIR" ] && ls "$DEB_PROFILE_DIR"/*.default* &>/dev/null 2>&1; then
+    ok "Firefox perfil: existe en $DEB_PROFILE_DIR"
 fi
 
 echo ""
-info "Próximos pasos si todo está OK:"
-echo "  1. Abrí Firefox (el .deb, NO el Snap)"
-echo "  2. Conectá el token Gemalto eToken 5110+ FIPS"
-echo "  3. Verificá en Firefox > Configuración > Privacidad > Certificados > Dispositivos de seguridad"
-echo "     que el módulo SafeNet aparezca con el token detectado"
-echo "  4. Asegurate que proXSign esté corriendo (ícono en la bandeja del sistema)"
-echo "  5. Accedé al sitio que requiere firma digital y probá firmar"
-echo ""
-info "Si el error 'unshare(CLONE_NEWPID): EPERM' persiste después de instalar el .deb:"
-echo "  - Verificá: ls -la \$(which firefox)  # no debe ser symlink a snap"
-echo "  - Verificá: snap list firefox  # debe dar error 'not installed'"
+info "Próximos pasos:"
+echo "  1. Conectá el token Gemalto eToken 5110+ FIPS"
+echo "  2. Asegurate que proXSign esté corriendo (ícono en la bandeja del sistema)"
+echo "  3. Abrí Chrome y andá a chrome://settings/certificates"
+echo "     Verificá que 'SafeNet eToken' aparezca como dispositivo de seguridad"
+echo "  4. Accedé al sitio de SCBA que requiere firma digital"
+echo "  5. Si te pide instalar el componente, decí que SÍ"
+echo "     (el certificado de proXSign ya fue importado como confiable)"
+echo "  6. Cuando pida firmar, seleccioná tu certificado e ingresá el PIN del token"
 echo "  - Si usás Flatpak, verificá: flatpak list | grep firefox"
 echo "  - Reiniciá sesión o el equipo después de los cambios"
 echo ""
