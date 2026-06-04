@@ -1,0 +1,301 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+
+/* Begin PBXBuildFile section */
+        // Swift sources
+        A001 /* NariDSApp.swift */              = {isa = PBXBuildFile; fileRef = B001; };
+        A002 /* ContentView.swift */            = {isa = PBXBuildFile; fileRef = B002; };
+        A003 /* LibraryView.swift */            = {isa = PBXBuildFile; fileRef = B003; };
+        A004 /* EmulatorView.swift */           = {isa = PBXBuildFile; fileRef = B004; };
+        A005 /* ControlPadView.swift */         = {isa = PBXBuildFile; fileRef = B005; };
+        A006 /* SaveStateView.swift */          = {isa = PBXBuildFile; fileRef = B006; };
+        A007 /* CheatView.swift */              = {isa = PBXBuildFile; fileRef = B007; };
+        A008 /* SettingsView.swift */           = {isa = PBXBuildFile; fileRef = B008; };
+        A009 /* EmulatorState.swift */          = {isa = PBXBuildFile; fileRef = B009; };
+        A010 /* Game.swift */                   = {isa = PBXBuildFile; fileRef = B010; };
+        A011 /* AppSettings.swift */            = {isa = PBXBuildFile; fileRef = B011; };
+        A012 /* GameControllerManager.swift */  = {isa = PBXBuildFile; fileRef = B012; };
+        A013 /* FileImportHelper.swift */       = {isa = PBXBuildFile; fileRef = B013; };
+        // ObjC++
+        A020 /* NDSBridge.mm */                 = {isa = PBXBuildFile; fileRef = B020; };
+        // C++
+        A030 /* ARM.cpp */                      = {isa = PBXBuildFile; fileRef = B030; };
+        A031 /* Memory.cpp */                   = {isa = PBXBuildFile; fileRef = B031; };
+        A032 /* GPU.cpp */                      = {isa = PBXBuildFile; fileRef = B032; };
+        A033 /* SPU.cpp */                      = {isa = PBXBuildFile; fileRef = B033; };
+        A034 /* NDS.cpp */                      = {isa = PBXBuildFile; fileRef = B034; };
+        // Metal
+        A040 /* NDSShaders.metal */             = {isa = PBXBuildFile; fileRef = B040; };
+        // Resources
+        A050 /* Info.plist */                   = {isa = PBXBuildFile; fileRef = B050; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+        B001 /* NariDSApp.swift */              = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/NariDSApp.swift"; };
+        B002 /* ContentView.swift */            = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/ContentView.swift"; };
+        B003 /* LibraryView.swift */            = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/LibraryView.swift"; };
+        B004 /* EmulatorView.swift */           = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/EmulatorView.swift"; };
+        B005 /* ControlPadView.swift */         = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/ControlPadView.swift"; };
+        B006 /* SaveStateView.swift */          = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/SaveStateView.swift"; };
+        B007 /* CheatView.swift */              = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/CheatView.swift"; };
+        B008 /* SettingsView.swift */           = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/SettingsView.swift"; };
+        B009 /* EmulatorState.swift */          = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/EmulatorState.swift"; };
+        B010 /* Game.swift */                   = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Game.swift"; };
+        B011 /* AppSettings.swift */            = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/AppSettings.swift"; };
+        B012 /* GameControllerManager.swift */  = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Utilities/GameControllerManager.swift"; };
+        B013 /* FileImportHelper.swift */       = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Utilities/FileImportHelper.swift"; };
+        B020 /* NDSBridge.mm */                 = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = "Bridge/NDSBridge.mm"; };
+        B021 /* NDSBridge.h */                  = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Bridge/NDSBridge.h"; };
+        B030 /* ARM.cpp */                      = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "Core/ARM.cpp"; };
+        B031 /* Memory.cpp */                   = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "Core/Memory.cpp"; };
+        B032 /* GPU.cpp */                      = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "Core/GPU.cpp"; };
+        B033 /* SPU.cpp */                      = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "Core/SPU.cpp"; };
+        B034 /* NDS.cpp */                      = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = "Core/NDS.cpp"; };
+        B040 /* NDSShaders.metal */             = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = "Shaders/NDSShaders.metal"; };
+        B050 /* Info.plist */                   = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Resources/Info.plist"; };
+        PROD /* NariDS.app */                   = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NariDS.app"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+        ROOT = {
+            isa = PBXGroup;
+            children = (NARIDS_GROUP, PRODUCTS);
+            sourceTree = "<group>";
+        };
+        PRODUCTS = {
+            isa = PBXGroup;
+            children = (PROD);
+            name = Products;
+            sourceTree = "<group>";
+        };
+        NARIDS_GROUP = {
+            isa = PBXGroup;
+            children = (
+                VIEWS_GROUP, MODELS_GROUP, BRIDGE_GROUP,
+                CORE_GROUP, UTILS_GROUP, SHADERS_GROUP, RESOURCES_GROUP
+            );
+            name = NariDS;
+            path = NariDS;
+            sourceTree = SOURCE_ROOT;
+        };
+        VIEWS_GROUP = {
+            isa = PBXGroup;
+            children = (B001,B002,B003,B004,B005,B006,B007,B008);
+            name = Views;
+            sourceTree = "<group>";
+        };
+        MODELS_GROUP = {
+            isa = PBXGroup;
+            children = (B009,B010,B011);
+            name = Models;
+            sourceTree = "<group>";
+        };
+        BRIDGE_GROUP = {
+            isa = PBXGroup;
+            children = (B020,B021);
+            name = Bridge;
+            sourceTree = "<group>";
+        };
+        CORE_GROUP = {
+            isa = PBXGroup;
+            children = (B030,B031,B032,B033,B034);
+            name = Core;
+            sourceTree = "<group>";
+        };
+        UTILS_GROUP = {
+            isa = PBXGroup;
+            children = (B012,B013);
+            name = Utilities;
+            sourceTree = "<group>";
+        };
+        SHADERS_GROUP = {
+            isa = PBXGroup;
+            children = (B040);
+            name = Shaders;
+            sourceTree = "<group>";
+        };
+        RESOURCES_GROUP = {
+            isa = PBXGroup;
+            children = (B050);
+            name = Resources;
+            sourceTree = "<group>";
+        };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+        TARGET = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = BUILD_CONFIG_LIST;
+            buildPhases = (SOURCES_PHASE, RESOURCES_PHASE, FRAMEWORKS_PHASE);
+            buildRules = ();
+            dependencies = ();
+            name = NariDS;
+            productName = NariDS;
+            productReference = PROD;
+            productType = "com.apple.product-type.application";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+        PROJECT = {
+            isa = PBXProject;
+            attributes = {
+                BuildIndependentTargetsInParallel = YES;
+                LastSwiftUpdateCheck = 1500;
+                LastUpgradeCheck = 1500;
+                TargetAttributes = {
+                    TARGET = { CreatedOnToolsVersion = 15.0; };
+                };
+            };
+            buildConfigurationList = PROJECT_BUILD_CONFIG;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = ROOT;
+            productRefGroup = PRODUCTS;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (TARGET);
+        };
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+        SOURCES_PHASE = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                A001,A002,A003,A004,A005,A006,A007,A008,
+                A009,A010,A011,A012,A013,
+                A020,
+                A030,A031,A032,A033,A034,
+                A040
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+        RESOURCES_PHASE = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (A050);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        FRAMEWORKS_PHASE = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+        DEBUG_TARGET = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+                CLANG_CXX_LIBRARY = "libc++";
+                CODE_SIGN_STYLE = Automatic;
+                DEVELOPMENT_TEAM = "";
+                ENABLE_BITCODE = NO;
+                HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/NariDS/Core/include";
+                INFOPLIST_FILE = "NariDS/Resources/Info.plist";
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+                OTHER_CPLUSPLUSFLAGS = "-O2 -ffast-math";
+                PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.NariDS";
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_OBJC_BRIDGING_HEADER = "NariDS/NariDS-Bridging-Header.h";
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        RELEASE_TARGET = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+                CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+                CLANG_CXX_LIBRARY = "libc++";
+                CODE_SIGN_STYLE = Automatic;
+                COPY_PHASE_STRIP = YES;
+                DEVELOPMENT_TEAM = "";
+                ENABLE_BITCODE = NO;
+                GCC_OPTIMIZATION_LEVEL = 3;
+                HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/NariDS/Core/include";
+                INFOPLIST_FILE = "NariDS/Resources/Info.plist";
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+                OTHER_CPLUSPLUSFLAGS = "-O3 -ffast-math";
+                PRODUCT_BUNDLE_IDENTIFIER = "com.yourname.NariDS";
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                STRIP_INSTALLED_PRODUCT = YES;
+                SWIFT_OBJC_BRIDGING_HEADER = "NariDS/NariDS-Bridging-Header.h";
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+                VALIDATE_PRODUCT = YES;
+            };
+            name = Release;
+        };
+        DEBUG_PROJECT = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                CLANG_ANALYZER_NONNULL = YES;
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                GCC_DYNAMIC_NO_PIC = NO;
+                GCC_SYMBOLS_PRIVATE_EXTERN = NO;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+                ONLY_ACTIVE_ARCH = YES;
+                SDKROOT = iphoneos;
+            };
+            name = Debug;
+        };
+        RELEASE_PROJECT = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                CLANG_ANALYZER_NONNULL = YES;
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                MTL_ENABLE_DEBUG_INFO = NO;
+                SDKROOT = iphoneos;
+                VALIDATE_PRODUCT = YES;
+            };
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+        BUILD_CONFIG_LIST = {
+            isa = XCConfigurationList;
+            buildConfigurations = (DEBUG_TARGET, RELEASE_TARGET);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        PROJECT_BUILD_CONFIG = {
+            isa = XCConfigurationList;
+            buildConfigurations = (DEBUG_PROJECT, RELEASE_PROJECT);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+/* End XCConfigurationList section */
+
+    };
+    rootObject = PROJECT;
+}
