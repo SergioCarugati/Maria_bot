@@ -1,0 +1,45 @@
+default_platform(:ios)
+
+platform :ios do
+
+  desc "Build unsigned IPA for sideloading"
+  lane :build_unsigned do
+    gym(
+      scheme: "NariDS",
+      project: "NariDS.xcodeproj",
+      configuration: "Release",
+      export_method: "development",
+      output_directory: "../dist",
+      output_name: "NariDS.ipa",
+      clean: true,
+      skip_codesigning: true,
+      xcargs: "CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO"
+    )
+    puts "✅ IPA built: dist/NariDS.ipa"
+  end
+
+  desc "Build and sign with personal team (free Apple ID)"
+  lane :build_personal do
+    # Make sure you have your Apple ID set in your keychain
+    automatic_code_signing(
+      use_automatic_signing: true
+    )
+    gym(
+      scheme: "NariDS",
+      project: "NariDS.xcodeproj",
+      configuration: "Release",
+      export_method: "development",
+      output_directory: "../dist",
+      output_name: "NariDS.ipa",
+      clean: true
+    )
+    puts "✅ Signed IPA built: dist/NariDS.ipa"
+  end
+
+  desc "Deploy to TestFlight (requires paid account)"
+  lane :beta do
+    build_app(scheme: "NariDS")
+    upload_to_testflight
+  end
+
+end
