@@ -1,0 +1,42 @@
+// NariDS Xcode Build Configuration
+// Use this with your Xcode project settings
+
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.NariDS
+PRODUCT_NAME = NariDS
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Deployment target
+IPHONEOS_DEPLOYMENT_TARGET = 16.0
+
+// Architecture
+ARCHS = arm64
+VALID_ARCHS = arm64
+
+// Swift version
+SWIFT_VERSION = 5.9
+
+// C++ standard
+CLANG_CXX_LANGUAGE_STANDARD = c++17
+CLANG_CXX_LIBRARY = libc++
+
+// Optimization
+GCC_OPTIMIZATION_LEVEL = 3
+SWIFT_OPTIMIZATION_LEVEL = -O
+
+// Bitcode
+ENABLE_BITCODE = NO
+
+// Code signing (update with your team ID)
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+
+// Header search paths
+HEADER_SEARCH_PATHS = $(PROJECT_DIR)/NariDS/Core/include
+
+// Other C++ flags for performance
+OTHER_CPLUSPLUSFLAGS = -O3 -ffast-math -march=native
+
+// Strip debug symbols in release
+STRIP_INSTALLED_PRODUCT = YES
+COPY_PHASE_STRIP = YES

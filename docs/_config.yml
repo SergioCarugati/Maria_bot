@@ -1,0 +1,9 @@
+title: NariDS Installer
+description: Nintendo DS Emulator for iPhone
+theme: null
+plugins: []
+include:
+  - "*.html"
+  - "*.json"
+  - "*.plist"
+  - "*.png"

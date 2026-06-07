@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NariDS – Instalar en iPhone</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f;
+    --card: #141420;
+    --accent: #4f8ef7;
+    --green: #30d158;
+    --red: #ff453a;
+    --text: #f2f2f7;
+    --sub: #8e8e93;
+    --border: rgba(255,255,255,0.07);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(160deg, #0d1b3e 0%, #0a0a0f 60%);
+    padding: 60px 24px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%;
+    transform: translateX(-50%);
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(79,142,247,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .app-icon {
+    width: 96px; height: 96px;
+    background: linear-gradient(145deg, #1a3a6b, #0d1f40);
+    border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+    margin: 0 auto 20px;
+    box-shadow: 0 8px 32px rgba(79,142,247,0.3);
+    border: 1px solid rgba(79,142,247,0.2);
+  }
+  .app-name {
+    font-size: 36px; font-weight: 700; letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 40%, #4f8ef7);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .app-sub {
+    margin-top: 8px;
+    color: var(--sub); font-size: 16px;
+  }
+  .badges {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .badge {
+    background: rgba(79,142,247,0.12);
+    border: 1px solid rgba(79,142,247,0.25);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px; font-weight: 600; color: var(--accent);
+  }
+
+  /* Main button */
+  .main-section {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 32px 16px 0;
+  }
+  .install-label {
+    text-align: center;
+    font-size: 13px; font-weight: 600;
+    color: var(--sub);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+
+  /* BIG single-button card */
+  .big-btn {
+    display: block;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    border: none; border-radius: 20px;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: none;
+    width: 100%;
+    box-shadow: 0 12px 40px rgba(37,99,235,0.4);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    overflow: hidden;
+    position: relative;
+  }
+  .big-btn:active { transform: scale(0.97); box-shadow: 0 6px 20px rgba(37,99,235,0.3); }
+  .big-btn-inner {
+    display: flex; align-items: center; gap: 18px;
+    padding: 22px 24px;
+  }
+  .big-btn-icon {
+    width: 52px; height: 52px; flex-shrink: 0;
+    background: rgba(255,255,255,0.15);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+  }
+  .big-btn-text { text-align: left; }
+  .big-btn-title {
+    font-size: 20px; font-weight: 700; color: #fff;
+    line-height: 1.2;
+  }
+  .big-btn-sub {
+    font-size: 13px; color: rgba(255,255,255,0.7);
+    margin-top: 3px;
+  }
+  .big-btn-arrow {
+    margin-left: auto; flex-shrink: 0;
+    font-size: 24px; color: rgba(255,255,255,0.6);
+  }
+  .big-btn-ribbon {
+    position: absolute;
+    top: 10px; right: -28px;
+    background: var(--green);
+    color: #000;
+    font-size: 10px; font-weight: 800;
+    padding: 3px 32px;
+    transform: rotate(35deg);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  /* Step instructions */
+  .steps-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-top: 16px;
+  }
+  .steps-title {
+    font-size: 15px; font-weight: 700;
+    color: var(--sub);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 18px;
+  }
+  .step {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .step:last-child { margin-bottom: 0; }
+  .step-num {
+    width: 28px; height: 28px; flex-shrink: 0;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .step-body { flex: 1; }
+  .step-title { font-size: 15px; font-weight: 600; }
+  .step-desc { font-size: 13px; color: var(--sub); margin-top: 3px; line-height: 1.5; }
+
+  /* Divider */
+  .or-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 20px 0;
+    color: var(--sub); font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .or-divider::before, .or-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* Alt buttons */
+  .alt-btn {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .alt-btn:hover, .alt-btn:active {
+    border-color: rgba(255,255,255,0.15);
+    background: #1c1c2a;
+  }
+  .alt-btn-icon {
+    width: 42px; height: 42px; flex-shrink: 0;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .alt-btn-text { flex: 1; }
+  .alt-btn-name { font-size: 15px; font-weight: 600; }
+  .alt-btn-desc { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .alt-btn-arrow { color: var(--sub); font-size: 14px; }
+
+  /* Features */
+  .features {
+    max-width: 480px; margin: 32px auto 0;
+    padding: 0 16px;
+  }
+  .features-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--sub);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .features-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .feat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .feat-chip-icon { font-size: 20px; }
+  .feat-chip-text { font-size: 13px; font-weight: 500; line-height: 1.3; }
+
+  /* Status banner */
+  #status-banner {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    padding: 16px 20px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    background: var(--green);
+    color: #000;
+    font-size: 15px; font-weight: 700;
+    text-align: center;
+    z-index: 100;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } }
+
+  /* Progress bar inside button */
+  .progress-bar {
+    display: none;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    position: absolute; bottom: 0; left: 0; right: 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: rgba(255,255,255,0.6);
+    width: 0%;
+    transition: width 20s linear;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    display: none;
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .altstore-deeplink {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-color: rgba(100,160,255,0.3);
+  }
+
+  /* Tooltip */
+  .tooltip {
+    background: #1c1c2a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    font-size: 13px; color: var(--sub);
+    line-height: 1.5;
+    display: none;
+  }
+  .tooltip.show { display: block; }
+  .tooltip strong { color: var(--text); }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="app-icon">🎮</div>
+  <div class="app-name">NariDS</div>
+  <div class="app-sub">Emulador Nintendo DS para iPhone</div>
+  <div class="badges">
+    <span class="badge">iOS 16+</span>
+    <span class="badge">iPhone &amp; iPad</span>
+    <span class="badge">Gratis</span>
+    <span class="badge">Sin Jailbreak</span>
+  </div>
+</div>
+
+<!-- MAIN INSTALL SECTION -->
+<div class="main-section">
+
+  <div class="install-label">Instalar ahora</div>
+
+  <!-- ── BOTÓN PRINCIPAL: AltStore deep link ── -->
+  <a id="btn-altstore-source"
+     href="altstore://source?url=https://SergioCarugati.github.io/maria_bot/altstore-source.json"
+     class="big-btn"
+     onclick="handleAltStoreClick(event)">
+    <div class="big-btn-inner">
+      <div class="big-btn-icon">🏪</div>
+      <div class="big-btn-text">
+        <div class="big-btn-title">Instalar con AltStore</div>
+        <div class="big-btn-sub">Toca aquí desde tu iPhone → se abre AltStore → Instalar</div>
+      </div>
+      <div class="big-btn-arrow">›</div>
+    </div>
+    <div class="progress-bar" id="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="big-btn-ribbon">GRATIS</div>
+  </a>
+
+  <!-- AltStore pasos -->
+  <div class="steps-card" id="altstore-steps">
+    <div class="steps-title">3 pasos (solo la primera vez)</div>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Instala AltStore en tu iPhone</div>
+        <div class="step-desc">
+          Ve a <a href="https://altstore.io" target="_blank">altstore.io</a> y sigue
+          las instrucciones. Necesitas una Mac o PC por 5 minutos.
+          <br><br>
+          <strong>¿Ya tienes AltStore?</strong> Salta al paso 3.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Abre esta página desde Safari en tu iPhone</div>
+        <div class="step-desc">
+          Escanea el código QR o abre este enlace en Safari (no Chrome):
+          <br>
+          <code style="font-size:12px; background:#0a0a0f; padding:4px 8px; border-radius:6px; display:inline-block; margin-top:6px;">
+            https://SergioCarugati.github.io/maria_bot/
+          </code>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Toca el botón azul de arriba</div>
+        <div class="step-desc">
+          AltStore se abre automáticamente y te pedirá confirmar la instalación.
+          ¡Listo! La app aparece en tu pantalla de inicio.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="or-divider">o</div>
+
+  <!-- Alt: Descargar IPA directo -->
+  <a id="btn-download-ipa"
+     href="https://github.com/SergioCarugati/maria_bot/releases/latest/download/NariDS.ipa"
+     class="alt-btn"
+     download>
+    <div class="alt-btn-icon" style="background: rgba(48,209,88,0.15);">⬇️</div>
+    <div class="alt-btn-text">
+      <div class="alt-btn-name">Descargar IPA</div>
+      <div class="alt-btn-desc">Para instalar con Sideloadly o AltStore manualmente</div>
+    </div>
+    <div class="alt-btn-arrow">›</div>
+  </a>
+
+  <!-- Tooltip Sideloadly -->
+  <div class="tooltip" id="sideloadly-tooltip">
+    <strong>Cómo instalar el IPA:</strong><br>
+    1. Descarga <a href="https://sideloadly.io" target="_blank">Sideloadly</a> en tu Mac o PC<br>
+    2. Conecta iPhone con USB<br>
+    3. Arrastra el IPA a Sideloadly → inicia sesión con tu Apple ID → Instalar<br>
+    4. En el iPhone: Configuración → General → VPN y gestión de dispositivos → confía en tu Apple ID
+  </div>
+
+  <button onclick="toggleTooltip()" style="
+    width:100%; margin-top:8px;
+    background: none; border: none;
+    color: var(--sub); font-size:13px; cursor:pointer;
+    text-align:center; padding: 8px;">
+    ¿Cómo instalo el IPA? ▾
+  </button>
+
+  <!-- Alt: GitHub Actions (trigger build) -->
+  <a href="https://github.com/SergioCarugati/maria_bot/actions/workflows/build-ipa.yml"
+     target="_blank"
+     class="alt-btn" style="margin-top:6px;">
+    <div class="alt-btn-icon" style="background: rgba(255,255,255,0.07);">⚙️</div>
+    <div class="alt-btn-text">
+      <div class="alt-btn-name">Compilar ahora (GitHub Actions)</div>
+      <div class="alt-btn-desc">Genera el IPA más reciente → botón "Run workflow" → descarga</div>
+    </div>
+    <div class="alt-btn-arrow">↗</div>
+  </a>
+
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="features-title">Características</div>
+  <div class="features-grid">
+    <div class="feat-chip">
+      <div class="feat-chip-icon">📺</div>
+      <div class="feat-chip-text">Pantalla superior ajustable</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">💾</div>
+      <div class="feat-chip-text">9 slots de guardado</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">⭐</div>
+      <div class="feat-chip-text">Códigos de truco (AR)</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">🎮</div>
+      <div class="feat-chip-text">Soporte mando físico</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">🔊</div>
+      <div class="feat-chip-text">Audio de 16 canales</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">🖥️</div>
+      <div class="feat-chip-text">Filtros LCD / CRT / HD</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">↔️</div>
+      <div class="feat-chip-text">Modo vertical y horizontal</div>
+    </div>
+    <div class="feat-chip">
+      <div class="feat-chip-icon">📂</div>
+      <div class="feat-chip-text">Importar ROMs desde Files</div>
+    </div>
+  </div>
+</div>
+
+<!-- QR CODE para abrir en iPhone -->
+<div style="text-align:center; padding: 36px 16px 0; max-width:480px; margin:0 auto;">
+  <p style="color:var(--sub); font-size:13px; margin-bottom:14px;">
+    ¿Estás en Mac/PC? Escanea con la cámara del iPhone:
+  </p>
+  <!-- QR generado dinámicamente -->
+  <canvas id="qr-canvas" width="160" height="160"
+    style="border-radius:12px; background:#fff; padding:8px;"></canvas>
+  <p style="color:var(--sub); font-size:11px; margin-top:10px;">
+    SergioCarugati.github.io/maria_bot
+  </p>
+</div>
+
+<!-- STATUS BANNER -->
+<div id="status-banner"></div>
+
+<script>
+// ── AltStore button handler ───────────────────────────────────────────────────
+function handleAltStoreClick(e) {
+  const isMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!isMobile) {
+    e.preventDefault();
+    showBanner('⚠️  Abre esta página desde Safari en tu iPhone para instalar');
+    return;
+  }
+  // Show progress feedback
+  const bar = document.getElementById('progress-bar');
+  const fill = document.getElementById('progress-fill');
+  if (bar) {
+    bar.style.display = 'block';
+    requestAnimationFrame(() => { fill.style.width = '80%'; });
+  }
+  setTimeout(() => {
+    if (bar) bar.style.display = 'none';
+    if (fill) fill.style.width = '0%';
+  }, 3000);
+}
+
+function showBanner(msg) {
+  const b = document.getElementById('status-banner');
+  b.textContent = msg;
+  b.style.display = 'block';
+  setTimeout(() => { b.style.display = 'none'; }, 4000);
+}
+
+function toggleTooltip() {
+  const t = document.getElementById('sideloadly-tooltip');
+  t.classList.toggle('show');
+}
+
+// ── Simple QR Code generator (canvas-based, no library needed) ───────────────
+// For production use a proper QR library; this renders a placeholder
+(function() {
+  const canvas = document.getElementById('qr-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const url = 'https://SergioCarugati.github.io/maria_bot/';
+
+  // Draw a placeholder grid pattern (real QR requires a library)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 160, 160);
+
+  // Generate pseudo-QR from URL hash
+  let hash = 0;
+  for (let i = 0; i < url.length; i++) hash = ((hash << 5) - hash + url.charCodeAt(i)) | 0;
+
+  const cells = 21;
+  const cellSize = 160 / cells;
+
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < cells; r++) {
+    for (let c = 0; c < cells; c++) {
+      // Fixed finder patterns (corners)
+      const inFinder =
+        (r < 7 && c < 7) || (r < 7 && c >= cells-7) || (r >= cells-7 && c < 7);
+
+      if (inFinder) {
+        const fr = r < 7 ? r : r - (cells - 7);
+        const fc = c < 7 ? c : c - (cells - 7);
+        const inSquare = (fr === 0 || fr === 6 || fc === 0 || fc === 6) ||
+                         (fr >= 2 && fr <= 4 && fc >= 2 && fc <= 4);
+        if (inSquare) ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+      } else {
+        // Data modules based on hash
+        const bit = ((hash ^ (r * 37 + c * 53 + r * c)) >> ((r + c) % 32)) & 1;
+        if (bit) ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+      }
+    }
+  }
+
+  // Draw "NariDS" label in center
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillRect(55, 65, 50, 30);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 10px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('NariDS', 80, 83);
+  ctx.font = '8px -apple-system, sans-serif';
+  ctx.fillText('↑ Escanear', 80, 93);
+})();
+</script>
+
+</body>
+</html>

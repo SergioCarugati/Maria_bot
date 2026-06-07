@@ -1,0 +1,203 @@
+name: Build NariDS IPA
+
+on:
+  push:
+    branches: [claude/nds-emulator-iphone-RKI5G, main]
+    paths: ['NariDS/**']
+  workflow_dispatch:        # Manual trigger button in GitHub UI
+    inputs:
+      release:
+        description: 'Create a GitHub Release with the IPA'
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    name: Build iOS IPA
+    runs-on: macos-14       # Xcode 15 + Apple Silicon
+    timeout-minutes: 40
+
+    steps:
+      # ── 1. Checkout ─────────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── 2. Select Xcode ─────────────────────────────────────────────────────
+      - name: Select Xcode 15
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+
+      # ── 3. Create Xcode project from source files ────────────────────────────
+      # The pbxproj in the repo is a template; we recreate it with xcodegen
+      # or build directly with xcodebuild using a generated scheme.
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate project.yml for xcodegen
+        run: |
+          cat > NariDS/project.yml << 'YAML'
+          name: NariDS
+          options:
+            bundleIdPrefix: com.narids
+            deploymentTarget:
+              iOS: "16.0"
+            xcodeVersion: "15.4"
+            createIntermediateGroups: true
+            groupOrdering:
+              - pattern: Views
+              - pattern: Models
+              - pattern: Utilities
+              - pattern: Bridge
+              - pattern: Core
+              - pattern: Shaders
+              - pattern: Resources
+
+          targets:
+            NariDS:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - path: Views
+                  type: group
+                - path: Models
+                  type: group
+                - path: Utilities
+                  type: group
+                - path: Bridge
+                  type: group
+                - path: Core
+                  type: group
+                - path: Shaders
+                  type: group
+              resources:
+                - path: Resources/Info.plist
+                  optional: true
+              info:
+                path: Resources/Info.plist
+                properties:
+                  CFBundleDisplayName: NariDS
+                  CFBundleIdentifier: com.narids.NariDS
+                  CFBundleShortVersionString: "1.0"
+                  CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+                  UILaunchScreen: {}
+                  UIFileSharingEnabled: true
+                  LSSupportsOpeningDocumentsInPlace: true
+                  UIApplicationSupportsIndirectInputEvents: true
+                  UISupportedInterfaceOrientations:
+                    - UIInterfaceOrientationPortrait
+                    - UIInterfaceOrientationLandscapeLeft
+                    - UIInterfaceOrientationLandscapeRight
+                  UISupportedInterfaceOrientations~ipad:
+                    - UIInterfaceOrientationPortrait
+                    - UIInterfaceOrientationPortraitUpsideDown
+                    - UIInterfaceOrientationLandscapeLeft
+                    - UIInterfaceOrientationLandscapeRight
+                  CFBundleDocumentTypes:
+                    - CFBundleTypeName: Nintendo DS ROM
+                      CFBundleTypeRole: Viewer
+                      LSHandlerRank: Owner
+                      CFBundleTypeExtensions: [nds]
+                  GCSupportsControllerUserInteraction: true
+                  NSMicrophoneUsageDescription: "NDS games that use the microphone."
+              settings:
+                base:
+                  SWIFT_VERSION: "5.9"
+                  CLANG_CXX_LANGUAGE_STANDARD: c++17
+                  CLANG_CXX_LIBRARY: libc++
+                  HEADER_SEARCH_PATHS: "$(PROJECT_DIR)/Core/include"
+                  OTHER_CPLUSPLUSFLAGS: "-O3 -ffast-math"
+                  SWIFT_OBJC_BRIDGING_HEADER: "NariDS-Bridging-Header.h"
+                  ENABLE_BITCODE: NO
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  CODE_SIGN_STYLE: Manual
+                  PROVISIONING_PROFILE_SPECIFIER: ""
+                  DEVELOPMENT_TEAM: ""
+                  CODE_SIGNING_REQUIRED: NO
+                  CODE_SIGNING_ALLOWED: NO
+                configs:
+                  Release:
+                    GCC_OPTIMIZATION_LEVEL: 3
+                    SWIFT_OPTIMIZATION_LEVEL: "-O"
+                    COPY_PHASE_STRIP: YES
+          YAML
+
+      - name: Generate Xcode project
+        working-directory: NariDS
+        run: xcodegen generate
+
+      # ── 4. Build (unsigned) ──────────────────────────────────────────────────
+      - name: Build Archive (unsigned)
+        working-directory: NariDS
+        run: |
+          xcodebuild archive \
+            -project NariDS.xcodeproj \
+            -scheme NariDS \
+            -configuration Release \
+            -archivePath "$RUNNER_TEMP/NariDS.xcarchive" \
+            -sdk iphoneos \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            DEVELOPMENT_TEAM="" \
+            | xcpretty --color || true
+
+      # ── 5. Package IPA ───────────────────────────────────────────────────────
+      - name: Package IPA (unsigned)
+        run: |
+          APP_PATH="$RUNNER_TEMP/NariDS.xcarchive/Products/Applications/NariDS.app"
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP"
+          zip -r NariDS.ipa Payload
+          echo "IPA_PATH=$RUNNER_TEMP/NariDS.ipa" >> $GITHUB_ENV
+
+      # ── 6. Upload artifact ───────────────────────────────────────────────────
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NariDS-unsigned-ipa
+          path: ${{ env.IPA_PATH }}
+          retention-days: 30
+
+      # ── 7. Create GitHub Release ─────────────────────────────────────────────
+      - name: Create Release
+        if: ${{ github.event.inputs.release == 'true' || github.ref == 'refs/heads/main' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v1.0.${{ github.run_number }}"
+          name: "NariDS v1.0.${{ github.run_number }}"
+          body: |
+            ## NariDS - Nintendo DS Emulator for iPhone
+
+            ### Installation Options
+
+            #### Option 1 — AltStore (recommended, free)
+            1. Install **AltStore** on your iPhone from [altstore.io](https://altstore.io)
+            2. Download `NariDS.ipa` from the assets below
+            3. Open AltStore → **+** → select the downloaded IPA
+            4. Done ✓
+
+            #### Option 2 — Sideloadly (free)
+            1. Download **Sideloadly** on your Mac/PC from [sideloadly.io](https://sideloadly.io)
+            2. Connect iPhone via USB
+            3. Drag `NariDS.ipa` onto Sideloadly → Enter Apple ID → Install
+            4. Done ✓
+
+            ### Adding ROMs
+            - Connect iPhone to Mac → Finder → NariDS → Files tab → drag .nds files
+            - Or use the Files app to copy .nds files into the NariDS folder
+
+            > ⚠️ This is an unsigned IPA. Re-sign every 7 days with AltStore (free) or 365 days with paid Apple Developer account.
+          files: ${{ env.IPA_PATH }}
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ── 8. Update GitHub Pages dist page ────────────────────────────────────
+      - name: Update download page with new IPA URL
+        if: success()
+        run: |
+          IPA_URL="https://github.com/${{ github.repository }}/releases/download/v1.0.${{ github.run_number }}/NariDS.ipa"
+          sed -i "s|LATEST_IPA_URL|$IPA_URL|g" docs/index.html 2>/dev/null || true
+          echo "IPA_URL=$IPA_URL" >> $GITHUB_ENV

@@ -1,0 +1,29 @@
+{
+  "name": "NariDS",
+  "identifier": "com.sergiocarugati.narids-source",
+  "sourceURL": "https://SergioCarugati.github.io/maria_bot/altstore-source.json",
+  "apps": [
+    {
+      "name": "NariDS",
+      "bundleIdentifier": "com.narids.NariDS",
+      "developerName": "Sergio Carugati",
+      "subtitle": "Emulador Nintendo DS con pantalla ajustable",
+      "localizedDescription": "NariDS es un emulador completo de Nintendo DS para iPhone. La pantalla principal es más grande y ajustable. Soporta save states, cheats (Action Replay), filtros de pantalla, mando físico y más.\n\n• Carga ROMs .nds desde Files o iTunes\n• Pantalla top ajustable (60% – 200%)\n• 9 slots de save state\n• Códigos Action Replay\n• Soporte para mandos MFi\n• Filtros: Bilinear, LCD, CRT\n• Audio 16 canales\n• Modos portrait y landscape",
+      "iconURL": "https://SergioCarugati.github.io/maria_bot/icon.png",
+      "tintColor": "4F8EF7",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "1.0",
+          "date": "2026-06-04",
+          "downloadURL": "https://github.com/SergioCarugati/maria_bot/releases/latest/download/NariDS.ipa",
+          "localizedDescription": "Primera versión. Emulación completa ARM9+ARM7, GPU 2D/3D, SPU 16 canales.",
+          "minOSVersion": "16.0",
+          "size": 2500000
+        }
+      ],
+      "category": "games"
+    }
+  ],
+  "news": []
+}
