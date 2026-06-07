@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NariDS – Juega ahora</title>
+<style>
+/* ── Reset & Variables ───────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:    #07070f;
+  --card:  #101018;
+  --card2: #16161f;
+  --border:rgba(255,255,255,0.07);
+  --accent:#5b8af5;
+  --green: #30d158;
+  --red:   #ff453a;
+  --txt:   #f2f2f7;
+  --sub:   #8e8e93;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+html, body { height: 100%; overflow: hidden; touch-action: manipulation; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── Screens ──────────────────────────────────── */
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* ══════════════════════════════════════════════════════
+   SCREEN 1 – LAUNCHER
+══════════════════════════════════════════════════════ */
+#launcher {
+  overflow-y: auto;
+  background: radial-gradient(ellipse 120% 60% at 50% 0%, #0d1a3a 0%, var(--bg) 65%);
+  padding-top: var(--safe-t);
+  padding-bottom: calc(var(--safe-b) + 20px);
+  align-items: stretch;
+}
+.hero {
+  text-align: center;
+  padding: 48px 24px 32px;
+}
+.hero-icon {
+  font-size: 72px;
+  display: block;
+  filter: drop-shadow(0 0 30px rgba(91,138,245,0.5));
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+.hero h1 {
+  font-size: 34px; font-weight: 800; letter-spacing: -1.2px;
+  margin-top: 14px;
+  background: linear-gradient(135deg, #fff 30%, #5b8af5);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { color: var(--sub); font-size: 15px; margin-top: 6px; }
+
+/* Drop zone */
+.drop-zone {
+  margin: 0 20px;
+  background: var(--card);
+  border: 2px dashed rgba(91,138,245,0.35);
+  border-radius: 24px;
+  padding: 36px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  position: relative;
+  overflow: hidden;
+}
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(91,138,245,0.08);
+}
+.drop-zone-icon { font-size: 52px; display: block; margin-bottom: 12px; }
+.drop-zone h2  { font-size: 20px; font-weight: 700; }
+.drop-zone p   { color: var(--sub); font-size: 14px; margin-top: 6px; line-height: 1.5; }
+.drop-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  -webkit-appearance: none;
+}
+.file-btn {
+  display: inline-block;
+  margin-top: 18px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px; font-weight: 700;
+  padding: 13px 28px;
+  border-radius: 14px;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 6px 24px rgba(91,138,245,0.4);
+  transition: transform .1s, opacity .1s;
+}
+.file-btn:active { transform: scale(0.97); opacity: .9; }
+
+/* Recent list */
+.section-title {
+  font-size: 13px; font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase; letter-spacing: .8px;
+  padding: 28px 24px 12px;
+}
+.game-list { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+.game-row {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-row:active { background: var(--card2); }
+.game-thumb {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: linear-gradient(135deg, #1a2a5e, #0d1640);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0;
+}
+.game-info { flex: 1; min-width: 0; }
+.game-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-meta  { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.game-play  { font-size: 22px; color: var(--sub); }
+.empty-hint {
+  text-align: center; color: var(--sub); font-size: 14px;
+  padding: 20px; line-height: 1.7;
+}
+
+/* ══════════════════════════════════════════════════════
+   SCREEN 2 – EMULATOR
+══════════════════════════════════════════════════════ */
+#emulator {
+  background: #000;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+#emu-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  padding-top: max(10px, var(--safe-t));
+  background: rgba(0,0,0,0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+  flex-shrink: 0;
+}
+#emu-title {
+  font-size: 15px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 60%;
+}
+.emu-btn {
+  background: rgba(255,255,255,0.1);
+  border: none; border-radius: 8px;
+  color: #fff; font-size: 13px; font-weight: 600;
+  padding: 6px 14px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.emu-btn:active { opacity: 0.7; }
+#emu-actions { display: flex; gap: 8px; }
+
+/* EmulatorJS container */
+#emu-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+#game {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Loading overlay */
+#loading-overlay {
+  position: absolute; inset: 0;
+  background: #000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 20;
+  gap: 16px;
+}
+.loader-ring {
+  width: 56px; height: 56px;
+  border: 3px solid rgba(91,138,245,0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading-text { color: var(--sub); font-size: 15px; }
+#loading-game  { color: #fff; font-size: 17px; font-weight: 600; max-width: 280px; text-align: center; }
+
+/* ── Quick menu modal ───────────────────────────── */
+#qmenu {
+  display: none; position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  align-items: flex-end;
+  padding-bottom: var(--safe-b);
+}
+#qmenu.show { display: flex; }
+#qmenu-sheet {
+  background: #1c1c28;
+  border-radius: 24px 24px 0 0;
+  padding: 8px 0 24px;
+  width: 100%;
+  animation: slideUp .25s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } }
+.qmenu-handle {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,0.2);
+  margin: 8px auto 16px;
+}
+.qmenu-title {
+  text-align: center; font-size: 13px; font-weight: 700;
+  color: var(--sub); text-transform: uppercase; letter-spacing: .8px;
+  margin-bottom: 12px; padding: 0 20px;
+}
+.qmenu-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; padding: 0 16px;
+}
+.qm-btn {
+  background: #252535;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer; border: none; color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s;
+}
+.qm-btn:active { background: #303045; }
+.qm-btn-icon { font-size: 28px; }
+.qm-btn-label { font-size: 12px; font-weight: 600; color: var(--sub); }
+.qmenu-close {
+  margin: 14px 16px 0;
+  width: calc(100% - 32px);
+  background: #252535;
+  border: none; border-radius: 14px;
+  color: var(--txt); font-size: 16px; font-weight: 600;
+  padding: 16px; cursor: pointer;
+}
+
+/* ── Toast ──────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: calc(var(--safe-b) + 24px); left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(30,30,46,0.95);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  color: #fff; font-size: 14px; font-weight: 600;
+  padding: 11px 20px; border-radius: 20px;
+  white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s, transform .25s;
+  z-index: 100;
+}
+#toast.show {
+  opacity: 1; transform: translateX(-50%) translateY(0);
+}
+
+/* ── Fullscreen toggle ────────────────────────────── */
+#fs-btn { display: none; }
+@media (orientation: landscape) { #fs-btn { display: block; } }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════
+     SCREEN 1: LAUNCHER
+══════════════════════════════════════════════════ -->
+<div id="launcher" class="screen active">
+
+  <div class="hero">
+    <span class="hero-icon">🎮</span>
+    <h1>NariDS</h1>
+    <p>Emulador Nintendo DS · Corre directo en Safari</p>
+  </div>
+
+  <!-- Drop zone / file picker -->
+  <div class="drop-zone" id="drop-zone">
+    <span class="drop-zone-icon">📂</span>
+    <h2>Carga tu ROM</h2>
+    <p>Arrastra un archivo .nds aquí<br>o toca el botón para buscarlo</p>
+    <button class="file-btn" onclick="document.getElementById('rom-input').click()">
+      Seleccionar ROM (.nds)
+    </button>
+    <input type="file" id="rom-input" accept=".nds,.NDS" onchange="loadROM(this.files[0])">
+  </div>
+
+  <!-- Recientes (localStorage) -->
+  <div class="section-title">Recientes</div>
+  <div class="game-list" id="game-list">
+    <div class="empty-hint" id="empty-hint">
+      Aquí aparecerán tus juegos.<br>
+      <strong style="color:#fff">¿Dónde consigo ROMs?</strong><br>
+      Solo usa ROMs de juegos que poseas legalmente.
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SCREEN 2: EMULATOR
+══════════════════════════════════════════════════ -->
+<div id="emulator" class="screen">
+
+  <div id="emu-header">
+    <span id="emu-title">Cargando…</span>
+    <div id="emu-actions">
+      <button class="emu-btn" onclick="openMenu()">⋯ Menú</button>
+      <button class="emu-btn" onclick="exitEmu()">✕</button>
+    </div>
+  </div>
+
+  <div id="emu-wrap">
+    <!-- Loading overlay -->
+    <div id="loading-overlay">
+      <div class="loader-ring"></div>
+      <div id="loading-game">Iniciando emulador…</div>
+      <div id="loading-text">Cargando núcleo NDS…</div>
+    </div>
+
+    <!-- EmulatorJS target -->
+    <div id="game"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     QUICK MENU
+══════════════════════════════════════════════════ -->
+<div id="qmenu" onclick="closeMenuOnBg(event)">
+  <div id="qmenu-sheet">
+    <div class="qmenu-handle"></div>
+    <div class="qmenu-title" id="qmenu-game-title">Menú</div>
+    <div class="qmenu-grid">
+      <button class="qm-btn" onclick="doSaveState()">
+        <span class="qm-btn-icon">💾</span>
+        <span class="qm-btn-label">Guardar</span>
+      </button>
+      <button class="qm-btn" onclick="doLoadState()">
+        <span class="qm-btn-icon">📂</span>
+        <span class="qm-btn-label">Cargar</span>
+      </button>
+      <button class="qm-btn" onclick="doReset()">
+        <span class="qm-btn-icon">🔄</span>
+        <span class="qm-btn-label">Reiniciar</span>
+      </button>
+      <button class="qm-btn" onclick="doScreenshot()">
+        <span class="qm-btn-icon">📸</span>
+        <span class="qm-btn-label">Captura</span>
+      </button>
+      <button class="qm-btn" onclick="toggleMute()">
+        <span class="qm-btn-icon" id="mute-icon">🔊</span>
+        <span class="qm-btn-label">Sonido</span>
+      </button>
+      <button class="qm-btn" onclick="toggleFullscreen()">
+        <span class="qm-btn-icon">⛶</span>
+        <span class="qm-btn-label">Pantalla</span>
+      </button>
+    </div>
+    <button class="qmenu-close" onclick="closeMenu()">Reanudar</button>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ── State ───────────────────────────────────────
+let currentROMName = '';
+let ejsLoaded = false;
+let muted = false;
+let recentGames = JSON.parse(localStorage.getItem('narids_recent') || '[]');
+
+// ── Toast ───────────────────────────────────────
+function toast(msg, ms = 2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ── Screen switching ────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── Recent games ────────────────────────────────
+function renderRecent() {
+  const list = document.getElementById('game-list');
+  const hint = document.getElementById('empty-hint');
+  if (!recentGames.length) { hint.style.display = 'block'; return; }
+  hint.style.display = 'none';
+  list.innerHTML = '';
+  recentGames.slice(0, 8).forEach(g => {
+    const row = document.createElement('div');
+    row.className = 'game-row';
+    row.innerHTML = `
+      <div class="game-thumb">${gameEmoji(g.name)}</div>
+      <div class="game-info">
+        <div class="game-title">${esc(g.name)}</div>
+        <div class="game-meta">${g.size} MB · ${g.date}</div>
+      </div>
+      <span class="game-play">▶</span>`;
+    row.onclick = () => toast('Arrastra de nuevo el archivo para jugarlo', 3000);
+    list.appendChild(row);
+  });
+}
+
+function gameEmoji(name) {
+  const n = name.toLowerCase();
+  if (n.includes('pokemon') || n.includes('pokémon')) return '🟡';
+  if (n.includes('mario'))   return '🍄';
+  if (n.includes('zelda'))   return '🗡️';
+  if (n.includes('kirby'))   return '🌸';
+  if (n.includes('metroid')) return '🪐';
+  return '🎮';
+}
+
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function addRecent(name, size) {
+  const date = new Date().toLocaleDateString('es');
+  const sizeMB = (size / 1024 / 1024).toFixed(1);
+  recentGames = recentGames.filter(g => g.name !== name);
+  recentGames.unshift({ name, size: sizeMB, date });
+  recentGames = recentGames.slice(0, 8);
+  localStorage.setItem('narids_recent', JSON.stringify(recentGames));
+  renderRecent();
+}
+
+// ── Drag & Drop ─────────────────────────────────
+const dz = document.getElementById('drop-zone');
+document.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+document.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  const f = e.dataTransfer?.files?.[0];
+  if (f) loadROM(f);
+});
+
+// ── Load ROM ────────────────────────────────────
+function loadROM(file) {
+  if (!file) return;
+  if (!file.name.match(/\.nds$/i)) { toast('⚠️ Necesitas un archivo .nds'); return; }
+
+  currentROMName = file.name.replace(/\.nds$/i, '');
+  addRecent(file.name, file.size);
+
+  showScreen('emulator');
+  document.getElementById('emu-title').textContent = currentROMName;
+  document.getElementById('qmenu-game-title').textContent = currentROMName;
+  document.getElementById('loading-game').textContent = currentROMName;
+  document.getElementById('loading-text').textContent = 'Leyendo ROM…';
+  document.getElementById('loading-overlay').style.display = 'flex';
+
+  const url = URL.createObjectURL(file);
+  startEmulator(url, file.name);
+}
+
+// ── Start EmulatorJS ──────────────────────────────
+function startEmulator(romUrl, romFilename) {
+  // Clean previous instance
+  const wrap = document.getElementById('emu-wrap');
+  const oldGame = document.getElementById('game');
+  if (oldGame) oldGame.remove();
+
+  const gameDiv = document.createElement('div');
+  gameDiv.id = 'game';
+  gameDiv.style.cssText = 'width:100%;height:100%;display:block;';
+  wrap.appendChild(gameDiv);
+
+  // EmulatorJS config (must be set before loading the script)
+  window.EJS_player           = '#game';
+  window.EJS_core             = 'nds';            // Nintendo DS core (melonDS)
+  window.EJS_gameUrl          = romUrl;
+  window.EJS_gameName         = romFilename;
+  window.EJS_pathtodata       = 'https://cdn.emulatorjs.org/stable/data/';
+  window.EJS_startOnLoaded    = true;
+  window.EJS_fullscreenOnLoaded = false;
+  window.EJS_color            = '#5b8af5';
+  window.EJS_backgroundColor  = '#07070f';
+  window.EJS_VirtualGamepad   = true;             // Touch controls
+  window.EJS_Gamepad          = true;             // Physical gamepad
+  window.EJS_cheats           = false;            // Built-in cheat UI
+  window.EJS_SaveState        = true;
+  window.EJS_loadStateURL     = null;
+  window.EJS_language         = 'es';
+
+  // Hide our loading overlay when EJS is ready
+  window.EJS_onGameStart = () => {
+    document.getElementById('loading-overlay').style.display = 'none';
+    toast('✅ ' + currentROMName + ' – Jugando');
+  };
+
+  window.EJS_onLoadProgress = (p) => {
+    const pct = Math.round(p * 100);
+    document.getElementById('loading-text').textContent =
+      pct < 50 ? 'Descargando núcleo NDS… ' + pct + '%'
+                : 'Iniciando emulador… ' + pct + '%';
+  };
+
+  // Load EmulatorJS loader (removes old one first)
+  const oldScript = document.getElementById('ejs-loader');
+  if (oldScript) oldScript.remove();
+
+  const s = document.createElement('script');
+  s.id  = 'ejs-loader';
+  s.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+  s.onerror = () => {
+    document.getElementById('loading-text').textContent =
+      '⚠️ Sin conexión. EmulatorJS necesita internet la primera vez.';
+  };
+  document.body.appendChild(s);
+}
+
+// ── Exit emulator ─────────────────────────────────
+function exitEmu() {
+  // Try to pause emulator
+  try { window.EJS_emulator?.pause?.(); } catch(e) {}
+  URL.revokeObjectURL(window.EJS_gameUrl);
+  // Remove script & game element
+  document.getElementById('ejs-loader')?.remove();
+  document.getElementById('game')?.remove();
+  showScreen('launcher');
+}
+
+// ── Quick Menu ───────────────────────────────────
+function openMenu() {
+  try { window.EJS_emulator?.pause?.(); } catch(e) {}
+  document.getElementById('qmenu').classList.add('show');
+}
+function closeMenu() {
+  document.getElementById('qmenu').classList.remove('show');
+  try { window.EJS_emulator?.resume?.(); } catch(e) {}
+}
+function closeMenuOnBg(e) {
+  if (e.target.id === 'qmenu') closeMenu();
+}
+
+function doSaveState() {
+  closeMenu();
+  try {
+    window.EJS_emulator?.saveState?.();
+    toast('💾 Estado guardado');
+  } catch(e) { toast('⚠️ No disponible aún'); }
+}
+function doLoadState() {
+  closeMenu();
+  try {
+    window.EJS_emulator?.loadState?.();
+    toast('📂 Estado cargado');
+  } catch(e) { toast('⚠️ No disponible aún'); }
+}
+function doReset() {
+  closeMenu();
+  try {
+    window.EJS_emulator?.restart?.();
+    toast('🔄 Reiniciando…');
+  } catch(e) { toast('⚠️ No disponible aún'); }
+}
+function doScreenshot() {
+  closeMenu();
+  try {
+    const canvas = document.querySelector('#game canvas');
+    if (!canvas) { toast('⚠️ Sin canvas aún'); return; }
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = currentROMName + '_screenshot.png';
+    a.click();
+    toast('📸 Captura guardada');
+  } catch(e) { toast('⚠️ Error al capturar'); }
+}
+function toggleMute() {
+  muted = !muted;
+  try {
+    const ctx = window.EJS_emulator?.Module?.SDL2?.audioContext;
+    if (ctx) muted ? ctx.suspend() : ctx.resume();
+  } catch(e) {}
+  document.getElementById('mute-icon').textContent = muted ? '🔇' : '🔊';
+  toast(muted ? '🔇 Silenciado' : '🔊 Sonido activo');
+}
+function toggleFullscreen() {
+  const el = document.getElementById('emu-wrap');
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  }
+  closeMenu();
+}
+
+// ── Swipe down to open menu (emulator screen) ─────────
+let touchY0 = 0;
+document.getElementById('emulator').addEventListener('touchstart', e => {
+  touchY0 = e.touches[0].clientY;
+}, { passive: true });
+document.getElementById('emulator').addEventListener('touchend', e => {
+  const dy = e.changedTouches[0].clientY - touchY0;
+  if (dy > 80 && touchY0 < 60) openMenu();  // Swipe down from top → menu
+}, { passive: true });
+
+// ── Keyboard shortcuts ───────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('emulator').classList.contains('active'))
+    openMenu();
+  if (e.key === 'F5') { e.preventDefault(); doSaveState(); }
+  if (e.key === 'F7') { e.preventDefault(); doLoadState(); }
+});
+
+// ── Init ───────────────────────────────────────────
+renderRecent();
+</script>
+</body>
+</html>
